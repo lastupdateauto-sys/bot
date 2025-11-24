@@ -4,6 +4,9 @@ const { log, getText } = utils;
 const { creatingThreadData, creatingUserData } = global.client.database;
 
 module.exports = async function (usersData, threadsData, event) {
+	// Skip if event is null or undefined
+	if (!event) return;
+	
 	const { threadID } = event;
 	const senderID = event.senderID || event.author || event.userID;
 
