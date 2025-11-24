@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const login = require('neokex-fca');
+const { login } = require('neokex-fca');
 const express = require('express');
 const app = express();
 const chalk = require('chalk');
