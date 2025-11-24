@@ -55,7 +55,7 @@ module.exports = async function (api, threadModel, userModel, dashBoardModel, gl
 			setMap = "eventCommands";
 		}
 
-		const fullPathModules = path.normalize(process.cwd() + `/scripts/${folderModules}`);
+		const fullPathModules = path.normalize(process.cwd() + `/script/${folderModules}`);
 		const Files = readdirSync(fullPathModules)
 			.filter(file =>
 				file.endsWith(".js") &&
