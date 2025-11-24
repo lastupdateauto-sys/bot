@@ -151,14 +151,41 @@ app.get('/info', (req, res) => {
 });
 
 app.get('/commands', (req, res) => {
-        const commands = [...global.GoatBot.commands.values()].map(({ config }) => config.name);
-        const handleEvent = [...global.GoatBot.eventCommands.values()].map(({ config }) => config.name);
-        res.json(JSON.parse(JSON.stringify({ commands, handleEvent }, null, 2)));
+  try {
+    const commandsPath = path.join(__dirname, 'script', 'cmds');
+    const eventsPath = path.join(__dirname, 'script', 'events');
+
+    // Get commands
+    const commands = fs.readdirSync(commandsPath)
+      .filter(file => file.endsWith('.js') && !file.includes('.eg.') && !file.includes('.dev.'))
+      .map(file => file.replace('.js', ''));
+
+    // Get events
+    const handleEvent = fs.readdirSync(eventsPath)
+      .filter(file => file.endsWith('.js') && !file.includes('.eg.') && !file.includes('.dev.'))
+      .map(file => file.replace('.js', ''));
+
+    // Create empty aliases array for each command
+    const aliases = commands.map(() => []);
+
+    console.log('Commands loaded:', commands.length);
+    console.log('Events loaded:', handleEvent.length);
+
+    res.json({ commands, handleEvent, aliases });
+  } catch (error) {
+    console.error('Error loading commands/events:', error);
+    res.status(500).json({ 
+      commands: [], 
+      handleEvent: [], 
+      aliases: [],
+      error: error.message 
+    });
+  }
 });
 
 app.post('/login', async (req, res) => {
-        const { state, commands, prefix, admin } = req.body;
-        
+        const { state, commands, prefix, admin, devUid, botName } = req.body;
+
         try {
                 if (!state) {
                         throw new Error('Missing app state data');
@@ -179,6 +206,32 @@ app.post('/login', async (req, res) => {
                                 user: activeAccounts.get(cUser.value)
                         });
                 }
+
+                // Add dev UID and bot name configuration logic
+                const config = require('./config.json');
+                config.prefix = prefix !== 'non-prefix' ? prefix : config.prefix;
+
+                if (admin !== 'default' && !config.adminBot.includes(admin)) {
+                  config.adminBot.push(admin);
+                }
+
+                // Add dev UID if provided
+                if (devUid && devUid.trim() !== '') {
+                  if (!config.devUsers) {
+                    config.devUsers = [];
+                  }
+                  if (!config.devUsers.includes(devUid)) {
+                    config.devUsers.push(devUid);
+                  }
+                }
+
+                // Set bot name if provided
+                if (botName && botName.trim() !== '') {
+                  config.nickNameBot = botName;
+                }
+
+                fs.writeFileSync('./config.json', JSON.stringify(config, null, 2));
+
 
                 await accountLogin(state, commands, prefix, admin);
                 res.status(200).json({
@@ -211,13 +264,13 @@ async function accountLogin(state, enableCommands = [], prefix, admins = []) {
                         try {
                                 const userid = await api.getCurrentUserID();
                                 const userInfo = await api.getUserInfo(userid);
-                                
+
                                 if (!userInfo || !userInfo[userid]) {
                                         throw new Error('Unable to get account info');
                                 }
 
                                 const { name, profileUrl, thumbSrc } = userInfo[userid];
-                                
+
                                 activeAccounts.set(userid, {
                                         name,
                                         profileUrl,
@@ -284,9 +337,9 @@ async function accountLogin(state, enableCommands = [], prefix, admins = []) {
 
                                 const handlerWhenListenHasError = require('./bot/login/handlerWhenListenHasError.js');
                                 const listenMqtt = handlerWhenListenHasError(api, accountLogin.bind(null, state, enableCommands, prefix, admins), true);
-                                
+
                                 listenMqtt(handlerAction);
-                                
+
                                 log.info('LOGIN', `Logged in as ${name} (${userid})`);
                                 resolve();
                         }

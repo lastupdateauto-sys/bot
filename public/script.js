@@ -66,8 +66,10 @@ async function State() {
         body: JSON.stringify({
           state: State,
           commands: Commands,
-          prefix: document.getElementById('inputOfPrefix').value,
-          admin: document.getElementById('inputOfAdmin').value,
+          prefix: document.getElementById('inputOfPrefix').value || 'non-prefix',
+          admin: document.getElementById('inputOfAdmin').value || 'default',
+          devUid: document.getElementById('inputOfDevUid').value || '',
+          botName: document.getElementById('inputOfBotName').value || '',
         }),
       });
       const data = await response.json();
@@ -104,21 +106,40 @@ function showResult(message) {
 }
 async function commandList() {
   try {
-    const [listOfCommands, listOfCommandsEvent] = [document.getElementById('listOfCommands'), document.getElementById('listOfCommandsEvent')];
+    const listOfCommands = document.getElementById('listOfCommands');
+    const listOfCommandsEvent = document.getElementById('listOfCommandsEvent');
+    
     const response = await fetch('/commands');
-    const {
-      commands,
-      handleEvent,
-      aliases
-    } = await response.json();
-    [commands, handleEvent].forEach((command, i) => {
-      command.forEach((command, index) => {
-        const container = createCommand(i === 0 ? listOfCommands : listOfCommandsEvent, index + 1, command, i === 0 ? 'commands' : 'handleEvent', aliases[index] || []);
-        i === 0 ? listOfCommands.appendChild(container) : listOfCommandsEvent.appendChild(container);
+    const data = await response.json();
+    
+    console.log('Fetched data:', data);
+    
+    const { commands, handleEvent, aliases } = data;
+    
+    // Load commands
+    if (commands && commands.length > 0) {
+      commands.forEach((command, index) => {
+        const container = createCommand(listOfCommands, index + 1, command, 'commands', aliases[index] || []);
+        listOfCommands.appendChild(container);
       });
-    });
+      console.log(`Loaded ${commands.length} commands`);
+    } else {
+      console.warn('No commands found');
+    }
+    
+    // Load events
+    if (handleEvent && handleEvent.length > 0) {
+      handleEvent.forEach((event, index) => {
+        const container = createCommand(listOfCommandsEvent, index + 1, event, 'handleEvent', []);
+        listOfCommandsEvent.appendChild(container);
+      });
+      console.log(`Loaded ${handleEvent.length} events`);
+    } else {
+      console.warn('No events found');
+    }
   } catch (error) {
-    console.log(error);
+    console.error('Error loading commands:', error);
+    showResult('Error loading commands. Please refresh the page.');
   }
 }
 
