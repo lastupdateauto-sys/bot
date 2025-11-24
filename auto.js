@@ -336,9 +336,15 @@ async function accountLogin(state, enableCommands = [], prefix, admins = []) {
                                 );
 
                                 const handlerWhenListenHasError = require('./bot/login/handlerWhenListenHasError.js');
-                                const listenMqtt = handlerWhenListenHasError(api, accountLogin.bind(null, state, enableCommands, prefix, admins), true);
-
-                                listenMqtt(handlerAction);
+                                
+                                // Start listening to messages
+                                global.GoatBot.Listening = api.listenMqtt((err, event) => {
+                                        if (err) {
+                                                console.error('Listen error:', err);
+                                                return handlerWhenListenHasError({ api, error: err });
+                                        }
+                                        handlerAction(err, event);
+                                });
 
                                 log.info('LOGIN', `Logged in as ${name} (${userid})`);
                                 resolve();
